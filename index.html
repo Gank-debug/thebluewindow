@@ -24,10 +24,11 @@ button[aria-pressed="true"]{border-color:var(--paper)}
 details{position:relative}
 summary{cursor:pointer;list-style:none;border:1px solid var(--line);padding:.45em .9em;letter-spacing:.06em;text-transform:uppercase;font-size:.82rem;border-radius:2px}
 summary::-webkit-details-marker{display:none}
-details .pop{position:absolute;right:0;top:calc(100% + 6px);background:#131314;border:1px solid var(--line);padding:.8rem;width:min(320px,86vw);display:grid;gap:.7rem}
+details .pop{position:absolute;right:0;top:calc(100% + 6px);max-height:calc(100vh - 70px);max-height:calc(100dvh - 70px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:#131314;border:1px solid var(--line);padding:.8rem;width:min(320px,86vw);display:grid;gap:.7rem}
 details .pop label{align-items:flex-start;text-transform:none;letter-spacing:0;font-size:.85rem;color:var(--paper);line-height:1.35}
 details .pop small{display:block;color:var(--dim)}
 .vp{display:grid;gap:.45rem;font-size:.85rem;line-height:1.35}.vp select{background:var(--ink);border:1px solid var(--line);padding:.4em;width:100%}
+#opts .atm{display:none;gap:.5rem;align-items:center;font-size:.85rem}#opts .atm input{flex:1;accent-color:var(--paper)}
 .vp .row{display:flex;gap:.5rem;align-items:center;text-transform:none;letter-spacing:0}.vp .row input{flex:1;accent-color:var(--paper)}
 main{display:block}
 section{padding:12vh 4vw;display:grid;justify-items:center;gap:1rem}
@@ -147,8 +148,9 @@ section{padding:12vh 4vw;display:grid;justify-items:center;gap:1rem}
 #piece .nav > *{pointer-events:auto;background:#0c0c0dcc}#piece .nav .count{color:var(--dim);font-size:.75rem;letter-spacing:.2em;padding:0 .6rem;background:none}#piece .nav .sp{flex:1}
 @media (max-width:640px){#bar #orgBtn{padding-left:2em}#orgBtn::before,#orgBtn::after{left:.55em}#piece .nav .w{display:none}#piece .nav button{padding:.5em .9em}}
 @media (max-width:760px){#piece .pv{grid-template-columns:minmax(0,1fr)}.yg h3{font-size:1.8rem}.wall{columns:2 140px;column-gap:10px}.card{margin-bottom:10px}}
-@media (max-width:640px){#bar{gap:.4rem;padding:.4rem .5rem;background:#0c0c0df2;flex-wrap:nowrap}#bar h1,#bar label,#bar .sp{display:none}#bar select{flex:1;min-width:0;max-width:none}#bar button,summary{padding:.45em .6em;font-size:.7rem;white-space:nowrap}section{padding:9vh 3vw}.cover{padding-top:70px}.cover img{max-height:64vh}.ticks{font-size:.56rem;letter-spacing:.04em}}
+@media (max-width:640px){#bar{gap:.4rem;padding:.4rem .5rem;background:#0c0c0df2;flex-wrap:nowrap}#bar h1,#bar > label,#bar .sp{display:none}#opts .atm{display:flex}#bar select{flex:1;min-width:0;max-width:none}#bar button,summary{padding:.45em .6em;font-size:.7rem;white-space:nowrap}section{padding:9vh 3vw}.cover{padding-top:70px}.cover img{max-height:64vh}.ticks{font-size:.56rem;letter-spacing:.04em}}
 @media (prefers-reduced-motion:reduce){.plate .inner,#vbox{transition:none}.det::after{animation:none}}
+@media (max-height:500px) and (orientation:landscape){#bar{gap:.45rem;padding:.35rem .6rem;flex-wrap:nowrap}#bar h1,#bar .sp{display:none}#bar > label{font-size:.62rem}#vol,#vVol{width:64px}#bar button,summary{padding:.4em .6em;font-size:.68rem;white-space:nowrap}#bar select{max-width:30vw}}
 @media print{#bar,.tools,.inter,.cover .go,#flash{display:none}section{padding:0;break-after:page}.plate.mirrored .inner{transform:none}}
 </style>
 </head>
@@ -163,6 +165,7 @@ section{padding:12vh 4vw;display:grid;justify-items:center;gap:1rem}
   <button id="orgBtn" aria-haspopup="dialog">Origins</button>
   <details id="opts"><summary>Experiments</summary>
     <div class="pop">
+      <label class="row atm">Atmosphere <input id="vol2" type="range" min="0" max="100" value="40" aria-label="Atmosphere volume"></label>
       <label><input type="checkbox" id="oField" checked><span>The field<small>The dark behind the pages moves with the story.</small></span></label>
       <label><input type="checkbox" id="oKheem" checked><span>Kheem never settles<small>The teal in the panels drifts through colours and does not repeat.</small></span></label>
       <label><input type="checkbox" id="oMirror" checked><span>Mirror opens reversed<small>Chapter 3 is shown left to right reversed, with sound channels swapped.</small></span></label>
@@ -751,7 +754,8 @@ async function toggleSound(force){
   $('snd').textContent = soundOn ? 'Sound on' : 'Sound off'; $('snd').setAttribute('aria-pressed', String(soundOn)); cur = {i: -1, h: -1};
 }
 $('snd').onclick = () => toggleSound();
-$('vol').oninput = () => { videos.forEach(v => v.volume = Number($('vol').value) / 100); if (master) master.gain.setTargetAtTime(Number($('vol').value) / 100, ctx.currentTime, .05) };
+$('vol2').oninput = () => { $('vol').value = $('vol2').value; $('vol').oninput() };
+$('vol').oninput = () => { $('vol2').value = $('vol').value; videos.forEach(v => v.volume = Number($('vol').value) / 100); if (master) master.gain.setTargetAtTime(Number($('vol').value) / 100, ctx.currentTime, .05) };
 $('jump').onchange = e => { const s = $(e.target.value); if (s) goTo(s.offsetTop - 60) };
 const wake = () => { if (ctx && soundOn && ctx.state !== 'running') ctx.resume().catch(() => {}) };   /* iPhones suspend sound when the page is left */
 ['pointerdown', 'touchend', 'visibilitychange'].forEach(n => document.addEventListener(n, wake, {passive: true}));
@@ -773,9 +777,13 @@ const FIELD = (() => {
   const cv = $('field'); let gl = null;
   try { gl = cv.getContext('webgl', {antialias: false, alpha: false, powerPreference: 'low-power'}) } catch(e){}
   if (!gl) return null;
-  const fs = `precision mediump float;
+  const fs = `#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
 uniform vec2 R, flow, tilt; uniform float T, swirl, ripple, glass, blueMix, amp, shock, hue, grid;
-float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float h(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(h(i), h(i + vec2(1., 0.)), f.x), mix(h(i + vec2(0., 1.)), h(i + vec2(1., 1.)), f.x), f.y); }
 float fbm(vec2 p){ float v = 0., a = .5; for (int k = 0; k < 4; k++){ v += a * n2(p); p = p * 2.03 + vec2(1.7, 9.2); a *= .5; } return v; }
@@ -822,7 +830,7 @@ const FS = {
   flame:  {flow: [0, .5], swirl: 0, ripple: 0, glass: 0, blue: .85, amp: 0.41, dir: 1, speed: .6, grid: 0},
   film:   {flow: [0, 0], swirl: 0, ripple: 0, glass: 0, blue: 0, amp: 0.07, dir: 1, speed: .3, grid: 0}};
 const FD = {flow: [.2, .05], swirl: 0, ripple: 0, glass: 0, blue: 0, amp: 0, dir: 1, speed: .5, grid: 0};
-let fieldGoal = FS.calm, fieldT = Math.random() * 50, fieldShockAt = -1, fieldLast = 0, fieldHue = Math.random() * 6, tiltX = 0, tiltY = 0;
+let fieldGoal = FS.calm, fieldT = Math.random() * 20, fieldShockAt = -1, fieldLast = 0, fieldHue = Math.random() * 6, tiltX = 0, tiltY = 0;
 function fieldFor(sec){
   if (!sec){ fieldGoal = FS.calm; return }
   if (!sec.classList.contains('page')){ fieldGoal = sec.id === 'section' ? FS.orbit : sec.id === 'frame' ? FS.glass : FS.calm; return }
@@ -849,7 +857,7 @@ function fieldFrame(now){
   if (cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; gl.viewport(0, 0, w, h) }
   const sk = fieldShockAt < 0 ? -1 : (now - fieldShockAt) / 1400;
   gl.uniform2f(U.R, w, h); gl.uniform2f(U.flow, FD.flow[0], FD.flow[1]); gl.uniform2f(U.tilt, tiltX, tiltY);
-  gl.uniform1f(U.T, fieldT); gl.uniform1f(U.swirl, FD.swirl); gl.uniform1f(U.ripple, FD.ripple); gl.uniform1f(U.glass, FD.glass);
+  gl.uniform1f(U.T, ((fieldT % 600) + 600) % 600); gl.uniform1f(U.swirl, FD.swirl); gl.uniform1f(U.ripple, FD.ripple); gl.uniform1f(U.glass, FD.glass);
   gl.uniform1f(U.blueMix, FD.blue); gl.uniform1f(U.amp, FD.amp); gl.uniform1f(U.shock, sk > 1 ? -1 : sk); gl.uniform1f(U.hue, fieldHue); gl.uniform1f(U.grid, FD.grid);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
