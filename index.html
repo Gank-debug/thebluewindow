@@ -27,6 +27,7 @@ summary::-webkit-details-marker{display:none}
 details .pop{position:absolute;right:0;top:calc(100% + 6px);max-height:calc(100vh - 70px);max-height:calc(100dvh - 70px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:#131314;border:1px solid var(--line);padding:.8rem;width:min(320px,86vw);display:grid;gap:.7rem}
 details .pop label{align-items:flex-start;text-transform:none;letter-spacing:0;font-size:.85rem;color:var(--paper);line-height:1.35}
 details .pop small{display:block;color:var(--dim)}
+.cover .opened{color:var(--dim);font-size:.78rem;letter-spacing:.14em;margin-top:.4rem;min-height:1em}
 .vp{display:grid;gap:.45rem;font-size:.85rem;line-height:1.35}.vp select{background:var(--ink);border:1px solid var(--line);padding:.4em;width:100%}
 #opts .atm{display:none;gap:.5rem;align-items:center;font-size:.85rem}#opts .atm input{flex:1;accent-color:var(--paper)}
 .vp .row{display:flex;gap:.5rem;align-items:center;text-transform:none;letter-spacing:0}.vp .row input{flex:1;accent-color:var(--paper)}
@@ -508,6 +509,16 @@ function pageSection(i){
   }
   s.append(plate, tools); if (ms) s.append(ms); return s;
 }
+/* ---------- visits: counted by GoatCounter on the published site only ---------- */
+const GC = 'https://piktheart.goatcounter.com';
+function tally(path){ try { if (window.goatcounter && goatcounter.count) goatcounter.count({path, event: true}) } catch(e){} }
+function opened(p){   /* "This window has been opened N times", once the public count is switched on in GoatCounter */
+  if (!/^https?:/.test(location.protocol)) return;
+  fetch(GC + '/counter/TOTAL.json').then(r => r.ok ? r.json() : null).then(j => {
+    if (!j || !j.count) return; const n = String(j.count).replace(/[^\d,]/g, '');
+    if (n) p.textContent = 'This window has been opened ' + n + ' times.' }).catch(() => {});
+}
+
 /* ---------- origins: the earlier works that led here ---------- */
 let pieceAt = -1;
 function buildOrigins(){
@@ -561,7 +572,7 @@ document.addEventListener('keydown', e => { if (!$('piece').classList.contains('
 (() => { let x0 = null; const P = $('piece'); P.addEventListener('touchstart', e => { x0 = e.touches[0].clientX }, {passive: true});
   P.addEventListener('touchend', e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null;
     if (Math.abs(dx) > 60){ if (dx < 0 && pieceAt < extra.origins.length - 1) openPiece(pieceAt + 1); else if (dx > 0 && pieceAt > 0) openPiece(pieceAt - 1) } }, {passive: true}) })();
-function openOrigins(){ $('orgBtn').classList.add('seen'); try { localStorage.setItem('bw-org', '1') } catch(e){} buildOrigins(); const o = $('origins'); o.hidden = false; requestAnimationFrame(() => o.classList.add('on')); document.documentElement.style.overflow = 'hidden'; $('orgClose').focus({preventScroll: true}) }
+function openOrigins(){ tally('origins'); $('orgBtn').classList.add('seen'); try { localStorage.setItem('bw-org', '1') } catch(e){} buildOrigins(); const o = $('origins'); o.hidden = false; requestAnimationFrame(() => o.classList.add('on')); document.documentElement.style.overflow = 'hidden'; $('orgClose').focus({preventScroll: true}) }
 function closeOrigins(){ const o = $('origins'); if (o.hidden) return; if (window.speechSynthesis) speechSynthesis.cancel(); o.classList.remove('on'); document.documentElement.style.overflow = ''; setTimeout(() => { o.hidden = true; $('orgBtn').focus({preventScroll: true}) }, 600) }
 try { if (localStorage.getItem('bw-org')) $('orgBtn').classList.add('seen') } catch(e){}
 $('orgBtn').onclick = openOrigins; $('orgClose').onclick = closeOrigins;
@@ -650,6 +661,7 @@ async function openDetail(d, from, flip){
   hint.classList.add('show'); clearTimeout(hint._t); hint._t = setTimeout(() => hint.classList.remove('show'), 3800);
   $('vclose').focus({preventScroll: true});
   if (soundOn){ mirrorNow = !!flip; fx(d.snd, .5) }
+  tally('archive/' + d.id);
   if (!found.has(d.id)){ found.add(d.id); keep(); from.classList.add('seen'); refreshArchive() }
 }
 function closeDetail(){
@@ -714,7 +726,7 @@ function endSection(){
   const s = el('section', 'end'); s.id = 'end'; s.append(el('p', '', wordless ? '' : 'The ship is still.'));
   const b = el('button', '', 'Two minutes before.');
   b.onclick = () => flash('Two minutes before.', () => {
-    returns++; wordless = $('oWordless').checked && !!extra.clean && returns % 2 === 1;
+    returns++; tally('return'); wordless = $('oWordless').checked && !!extra.clean && returns % 2 === 1;
     if ($('oShuffle').checked){ let o; do { o = passes.slice().sort(() => Math.random() - .5) } while (o.join() === passOrder.join()); passOrder = o }
     build(); goTo($('p' + bookOrder()[0]).offsetTop - 70) });
   s.append(b); return s;
@@ -736,7 +748,7 @@ function coverSection(){
   const go = el('div', 'go'), a = el('button', '', 'Enter with sound'), b = el('button', '', 'Enter in silence');
   const enter = async withSound => { if (withSound) await toggleSound(true); const first = $('p' + bookOrder()[0]); goTo(first.offsetTop - 70, true) };
   a.onclick = () => enter(true); b.onclick = () => enter(false); go.append(a, b);
-  s.append(im, go, el('p', '', 'Scroll to read. The sound follows where you are on the page. Headphones help.')); return s;
+  s.append(im, go, el('p', '', 'Scroll to read. The sound follows where you are on the page. Headphones help.')); return s;   /* a public count can go here later: opened(el) */
 }
 
 /* ---------- following the reader ---------- */
@@ -893,5 +905,6 @@ requestAnimationFrame(fieldFrame);
 
 $('flow').append(coverSection()); build(); requestAnimationFrame(follow);
 </script>
+<script data-goatcounter="https://piktheart.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
