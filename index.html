@@ -98,6 +98,17 @@ section{padding:12vh 4vw;display:grid;justify-items:center;gap:1rem}
 .slot.found::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(#0000 40%,#000c)}
 .slot span{position:relative;font-size:.72rem;letter-spacing:.08em;color:var(--paper);text-transform:none}
 .slot small{position:relative;color:var(--dim);font-size:.62rem;letter-spacing:.2em;text-transform:uppercase}
+/* the Origins button: a small orb in kheem, never one colour for long, that pulses and sends out a ring now and then */
+#orgBtn{position:relative;padding-left:2.1em;color:#bdf3e8;border-color:#3fd0b866;animation:kheemShift 11s linear infinite,throb 3.4s ease-in-out infinite;overflow:visible}
+#orgBtn::before{content:"";position:absolute;left:.65em;top:50%;width:.95em;height:.95em;margin-top:-.475em;border-radius:50%;
+  background:radial-gradient(circle at 34% 30%,#fff 0 7%,#a9f7ea 16%,#34c9b0 42%,#0b4a40 72%,#031512 100%);box-shadow:0 0 8px #3fd0b8,0 0 20px #3fd0b855;animation:orbPulse 3.4s ease-in-out infinite}
+#orgBtn::after{content:"";position:absolute;left:.65em;top:50%;width:.95em;height:.95em;margin-top:-.475em;border-radius:50%;border:1px solid #9ff5e6;opacity:0;animation:orbRing 9s ease-out infinite;pointer-events:none}
+@keyframes kheemShift{to{filter:hue-rotate(360deg)}}
+@keyframes throb{0%,100%{box-shadow:0 0 0 #3fd0b800;border-color:#3fd0b855}50%{box-shadow:0 0 16px #3fd0b866;border-color:#3fd0b8}}
+@keyframes orbPulse{0%,100%{transform:scale(.82)}50%{transform:scale(1.12)}}
+@keyframes orbRing{0%,80%{opacity:0;transform:scale(1)}82%{opacity:.95;transform:scale(1)}100%{opacity:0;transform:scale(5)}}
+#orgBtn.seen{animation:kheemShift 20s linear infinite}#orgBtn.seen::after{animation:none}#orgBtn.seen::before{animation:orbPulse 6s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){#orgBtn,#orgBtn::before,#orgBtn::after{animation:none}}
 #origins{position:fixed;top:0;right:0;bottom:0;left:0;z-index:35;background:#0a0a0b;overflow-y:auto;-webkit-overflow-scrolling:touch;opacity:0;transition:opacity .6s}
 #origins.on{opacity:1}#orgClose{position:fixed;top:12px;right:12px;z-index:36;background:#0c0c0dcc}
 .og{max-width:1240px;margin:0 auto;padding:9vh 5vw 14vh}
@@ -130,7 +141,7 @@ section{padding:12vh 4vw;display:grid;justify-items:center;gap:1rem}
 #piece .note{margin-top:1.2rem;color:var(--dim);font-size:.9rem;line-height:1.6;border-top:1px solid var(--line);padding-top:.9rem}
 #piece .nav{position:fixed;top:12px;left:12px;right:12px;display:flex;gap:.5rem;align-items:center;z-index:38;pointer-events:none}
 #piece .nav > *{pointer-events:auto;background:#0c0c0dcc}#piece .nav .count{color:var(--dim);font-size:.75rem;letter-spacing:.2em;padding:0 .6rem;background:none}#piece .nav .sp{flex:1}
-@media (max-width:640px){#piece .nav .w{display:none}#piece .nav button{padding:.5em .9em}}
+@media (max-width:640px){#bar #orgBtn{padding-left:2em}#orgBtn::before,#orgBtn::after{left:.55em}#piece .nav .w{display:none}#piece .nav button{padding:.5em .9em}}
 @media (max-width:760px){#piece .pv{grid-template-columns:minmax(0,1fr)}.yg h3{font-size:1.8rem}.wall{columns:2 140px;column-gap:10px}.card{margin-bottom:10px}}
 @media (max-width:640px){#bar{gap:.4rem;padding:.4rem .5rem;background:#0c0c0df2;flex-wrap:nowrap}#bar h1,#bar label,#bar .sp{display:none}#bar select{flex:1;min-width:0;max-width:none}#bar button,summary{padding:.45em .6em;font-size:.7rem;white-space:nowrap}section{padding:9vh 3vw}.cover{padding-top:70px}.cover img{max-height:64vh}.ticks{font-size:.56rem;letter-spacing:.04em}}
 @media (prefers-reduced-motion:reduce){.plate .inner,#vbox{transition:none}.det::after,#view.open #vbox img{animation:none}}
@@ -530,8 +541,9 @@ document.addEventListener('keydown', e => { if (!$('piece').classList.contains('
 (() => { let x0 = null; const P = $('piece'); P.addEventListener('touchstart', e => { x0 = e.touches[0].clientX }, {passive: true});
   P.addEventListener('touchend', e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null;
     if (Math.abs(dx) > 60){ if (dx < 0 && pieceAt < extra.origins.length - 1) openPiece(pieceAt + 1); else if (dx > 0 && pieceAt > 0) openPiece(pieceAt - 1) } }, {passive: true}) })();
-function openOrigins(){ buildOrigins(); const o = $('origins'); o.hidden = false; requestAnimationFrame(() => o.classList.add('on')); document.documentElement.style.overflow = 'hidden'; $('orgClose').focus({preventScroll: true}) }
+function openOrigins(){ $('orgBtn').classList.add('seen'); try { localStorage.setItem('bw-org', '1') } catch(e){} buildOrigins(); const o = $('origins'); o.hidden = false; requestAnimationFrame(() => o.classList.add('on')); document.documentElement.style.overflow = 'hidden'; $('orgClose').focus({preventScroll: true}) }
 function closeOrigins(){ const o = $('origins'); if (o.hidden) return; if (window.speechSynthesis) speechSynthesis.cancel(); o.classList.remove('on'); document.documentElement.style.overflow = ''; setTimeout(() => { o.hidden = true; $('orgBtn').focus({preventScroll: true}) }, 600) }
+try { if (localStorage.getItem('bw-org')) $('orgBtn').classList.add('seen') } catch(e){}
 $('orgBtn').onclick = openOrigins; $('orgClose').onclick = closeOrigins;
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('origins').hidden && !$('view').classList.contains('on')) closeOrigins() });
 
