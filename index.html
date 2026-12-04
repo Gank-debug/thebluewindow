@@ -79,6 +79,16 @@ section{padding:12vh 4vw;display:grid;justify-items:center;gap:1rem}
 .det:hover,.det.seen{box-shadow:inset 0 0 0 1px rgba(236,229,214,.22)}
 .det:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
 @keyframes glint{0%,84%{transform:translateX(0)}100%{transform:translateX(480%)}}
+/* calling the reader to the artifacts: an orb on each unopened panel, a ring as it comes into view, a word the first time */
+.det .orb{position:absolute;top:7px;right:7px;width:13px;height:13px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle at 34% 30%,#fff 0 8%,#a9f7ea 18%,#34c9b0 45%,#0b4a40 75%);box-shadow:0 0 8px #3fd0b8,0 0 18px #3fd0b866;animation:orbPulse 2.6s ease-in-out infinite,kheemShift 11s linear infinite}
+.det.seen .orb{display:none}
+.det::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;border:2px solid #8ff3e2;opacity:0;pointer-events:none}
+.det.call::before{animation:callRing 1.5s ease-out 2}
+@keyframes callRing{0%{opacity:0}25%{opacity:1;box-shadow:inset 0 0 26px #3fd0b866,0 0 18px #3fd0b855}100%{opacity:0}}
+#dtip{position:fixed;z-index:25;max-width:min(260px,70vw);background:#0d1716f2;border:1px solid #3fd0b8aa;color:#d9fff8;font-size:.8rem;line-height:1.45;padding:.6rem .75rem;box-shadow:0 0 22px #3fd0b833;opacity:0;transform:translateY(6px);transition:opacity .5s,transform .5s;pointer-events:none}
+#dtip.on{opacity:1;transform:none}#dtip small{display:block;color:#8fbdb5;font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;margin-top:.3rem}
+@media (prefers-reduced-motion:reduce){.det .orb,.det.call::before{animation:none}}
 #view{position:fixed;top:0;right:0;bottom:0;left:0;z-index:40;display:none;background:rgba(5,5,6,0);transition:background .7s}
 #view.on{display:block}#view.open{background:rgba(5,5,6,.985)}
 #vbox{position:fixed;overflow:hidden;box-shadow:0 0 0 1px var(--line);transition:top .85s cubic-bezier(.6,0,.2,1),left .85s cubic-bezier(.6,0,.2,1),width .85s cubic-bezier(.6,0,.2,1),height .85s cubic-bezier(.6,0,.2,1)}
@@ -199,6 +209,7 @@ section{padding:12vh 4vw;display:grid;justify-items:center;gap:1rem}
 <section class="end"><p>The ship is still.</p></section></div>
 <canvas id="field" aria-hidden="true"></canvas>
 <div id="flash"><span></span></div>
+<div id="dtip" role="status"></div>
 <div id="origins" role="dialog" aria-modal="true" aria-label="Origins" hidden><button id="orgClose">Close</button><div class="og"></div></div>
 <div id="piece" role="dialog" aria-modal="true" aria-label="Work"><div class="nav"><button id="pPrev" aria-label="Earlier work">&larr;<span class="w"> Earlier</span></button><button id="pNext" aria-label="Later work"><span class="w">Later </span>&rarr;</button><span class="count"></span><span class="sp"></span><button id="pClose">Back<span class="w"> to the wall</span></button></div><div class="pv"></div></div>
 <div id="view" role="dialog" aria-modal="true" aria-label="Archive entry"><div id="vbox"><div class="zw"><img alt="" draggable="false"></div><div id="vhint"></div></div>
@@ -563,8 +574,25 @@ function keep(){ try { localStorage.setItem('bw-archive', JSON.stringify([...fou
 function detailSpot(d, plate){
   const b = el('button', 'det' + (found.has(d.id) ? ' seen' : '')); b.setAttribute('aria-label', 'Open the archive: ' + d.name);
   b.style.cssText = `left:${d.rect[0] * 100}%;top:${d.rect[1] * 100}%;width:${d.rect[2] * 100}%;height:${d.rect[3] * 100}%;padding:0;border:0;--d:${(Math.random() * 9).toFixed(1)}s`;
-  b.onclick = e => { e.stopPropagation(); openDetail(d, b, plate.classList.contains('mirrored')) }; return b;
+  b.append(el('span', 'orb')); b.onclick = e => { e.stopPropagation(); tipOff(); openDetail(d, b, plate.classList.contains('mirrored')) }; callObs && callObs.observe(b); return b;
 }
+let tipShown = 0; try { tipShown = Number(localStorage.getItem('bw-tip')) || 0 } catch(e){}
+function tipOff(){ const tp = $('dtip'); tp.classList.remove('on'); clearTimeout(tp._t) }
+function tipAt(b){   /* a word beside the first panels a reader meets, until they have opened a few */
+  if (tipShown >= 3 || found.size >= 2) return; const tp = $('dtip'), r = b.getBoundingClientRect();
+  tp.innerHTML = ''; tp.append(document.createTextNode((found.size ? 'Another artifact is held in this panel. ' : 'Something is held in this panel. ') + (coarse ? 'Touch' : 'Click') + ' to open it.'), el('small', '', found.size + ' of ' + extra.details.length + ' found'));
+  const W = innerWidth, x = Math.min(W - tp.offsetWidth - 10, Math.max(10, r.left + r.width / 2 - 130)), y = r.top > 120 ? r.top - 74 : Math.min(innerHeight - 90, r.bottom + 10);
+  tp.style.left = x + 'px'; tp.style.top = y + 'px'; tp.classList.add('on'); tipShown++; try { localStorage.setItem('bw-tip', tipShown) } catch(e){}
+  clearTimeout(tp._t); tp._t = setTimeout(tipOff, 5200);
+}
+window.addEventListener('scroll', () => { const tp = $('dtip'); if (tp.classList.contains('on') && Date.now() - (tp._at || 0) > 900) tipOff() }, {passive: true});
+const callObs = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
+  const b = e.target; if (!e.isIntersecting || b.classList.contains('seen') || b._called) return;
+  b._called = true; callObs.unobserve(b);
+  setTimeout(() => { if (b.classList.contains('seen')) return; const r = b.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) { b._called = false; callObs.observe(b); return }
+    b.classList.remove('call'); void b.offsetWidth; b.classList.add('call'); setTimeout(() => b.classList.remove('call'), 3200);
+    if (!$('dtip').classList.contains('on')){ $('dtip')._at = Date.now(); tipAt(b) } }, 700);
+}), {threshold: .75}) : null;
 let viewFrom = null, viewWarm = new Map();
 function warm(src){ if (!viewWarm.has(src)){ const im = new Image(); im.src = src; viewWarm.set(src, im) } return viewWarm.get(src) }
 function place(box, r){ box.style.left = r.left + 'px'; box.style.top = r.top + 'px'; box.style.width = r.width + 'px'; box.style.height = r.height + 'px' }
