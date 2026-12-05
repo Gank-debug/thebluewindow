@@ -83,7 +83,7 @@ section{padding:12vh 4vw;display:grid;justify-items:center;gap:1rem}
 /* calling the reader to the artifacts: an orb on each unopened panel, a ring as it comes into view, a word the first time */
 .det .orb{position:absolute;top:7px;right:7px;width:13px;height:13px;border-radius:50%;pointer-events:none;
   background:radial-gradient(circle at 34% 30%,#fff 0 8%,#a9f7ea 18%,#34c9b0 45%,#0b4a40 75%);box-shadow:0 0 8px #3fd0b8,0 0 18px #3fd0b866;animation:orbPulse 2.6s ease-in-out infinite,kheemShift 11s linear infinite}
-.det.seen .orb{display:none}
+.det.seen .orb{animation:kheemShift 20s linear infinite;opacity:.6;transform:scale(.8);box-shadow:0 0 6px #3fd0b8aa}   /* opened artifacts keep a quieter orb, so readers can find them again */
 .det::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;border:2px solid #8ff3e2;opacity:0;pointer-events:none}
 .det.call::before{animation:callRing 1.5s ease-out 2}
 @keyframes callRing{0%{opacity:0}25%{opacity:1;box-shadow:inset 0 0 26px #3fd0b866,0 0 18px #3fd0b855}100%{opacity:0}}
