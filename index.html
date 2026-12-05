@@ -655,7 +655,10 @@ async function openDetail(d, from, flip){
   const im = warm(d.art); img.src = d.art; box.classList.toggle('flip', !!flip);
   const vid = box.querySelector('video'); box.classList.toggle('vid', !!d.video);
   if (d.video){ vid.poster = d.art; vid.src = /^data:/.test(d.video) ? blobUrl(d.video) : d.video; vid.muted = !soundOn; vid.volume = .9;
-    if (soundOn) duck(true); vid.play().catch(() => { vid.muted = true; vid.play().catch(() => {}) }) }
+    if (soundOn && ctx){   /* the film's sound joins the book's own mix, so the phone never hands the audio over to it */
+      if (!vid._routed){ try { const s = ctx.createMediaElementSource(vid), g = ctx.createGain(); g.gain.value = .85; s.connect(g); g.connect(master); vid._routed = true } catch(e){} }
+      ctx.resume().catch(() => {}); duck(true) }
+    vid.play().catch(() => { vid.muted = true; vid.play().catch(() => {}) }) }
   viewFrom = from; const r = from.getBoundingClientRect();
   box.style.transition = 'none'; place(box, r); v.classList.add('on'); box.offsetWidth; box.style.transition = '';
   if (!im.complete) await new Promise(ok => { im.onload = im.onerror = ok; setTimeout(ok, 2500) });
@@ -670,7 +673,8 @@ async function openDetail(d, from, flip){
 }
 function closeDetail(){
   const v = $('view'); if (!v.classList.contains('on')) return;
-  const vid = $('vbox').querySelector('video'); if (vid.src){ vid.pause(); vid.removeAttribute('src'); vid.load(); if (!narr.active) duck(false) }
+  const vid = $('vbox').querySelector('video'); if (vid.getAttribute('src')){ vid.pause(); vid.removeAttribute('src'); vid.load(); if (!narr.active) duck(false)
+    if (ctx && soundOn){ ctx.resume().catch(() => {}); cur = {i: -1, h: -1} } }   /* bring the hum and score back where the reader is */
   zReset(); v.classList.remove('open'); if (viewFrom && viewFrom.isConnected) place($('vbox'), viewFrom.getBoundingClientRect());
   setTimeout(() => { v.classList.remove('on'); if (viewFrom && viewFrom.isConnected) viewFrom.focus({preventScroll: true}) }, 820);
 }
